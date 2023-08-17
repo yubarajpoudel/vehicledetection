@@ -11,7 +11,7 @@ class VehicleDetectionProvider extends ChangeNotifier {
     result = "";
     recognitions!.forEach((response) {
       isVehicleFound = true;
-      resultLabel += response["label"];
+      resultLabel = response["label"];
       result += "Object: " +
           response["label"] +
           ", Confidence: " +
@@ -20,6 +20,7 @@ class VehicleDetectionProvider extends ChangeNotifier {
     });
     if(resultLabel.compareTo(newLabel) != 0) {
       newLabel = resultLabel;
+      isVehicleFound = resultLabel == "laptop";
       notifyListeners();
     }
 
