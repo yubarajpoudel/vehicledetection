@@ -10,17 +10,17 @@ class ThemeModal extends ChangeNotifier{
   ThemeModal(){
     _isDark=false;
     themeSharedPrefrences = ThemeSharedPrefrences();
-    getThemePrefrences();
+    // getThemePrefrences();
   }
 
-  set isDark(bool value){
-    _isDark = value;
-    themeSharedPrefrences.setTheme(value);
-    notifyListeners();
-  }
-
-  getThemePrefrences() async{
-    _isDark = await themeSharedPrefrences.getTheme();
-    notifyListeners();
-  }
+  // set isDark(bool value){
+  //   _isDark = value;
+  //   themeSharedPrefrences.setTheme(value);
+  //   notifyListeners();
+  // }
+  //
+  // getThemePrefrences() async{
+  //   _isDark = await themeSharedPrefrences.getTheme();
+  //   notifyListeners();
+  // }
 }

@@ -2,8 +2,9 @@
 
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
-import 'package:obj_detection_app/SubPage.dart';
 import 'package:obj_detection_app/main.dart';
+import 'package:obj_detection_app/tfilteresponse_notifier.dart';
+import 'package:provider/provider.dart';
 import 'package:tflite/tflite.dart';
 
 class HomePage extends StatefulWidget {
@@ -14,175 +15,124 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  String result = "";
+  CameraController? cameraController;
+  CameraImage? imgCamera;
+  bool isCameraInitialized = false;
+  bool startedStream = false;
 
-  bool isWorking = false;
-  String result="";
-  late CameraController cameraController;
-  late CameraImage imgCamera=initCamera();
-
-  loadModel() async{
+  loadModel() async {
     await Tflite.loadModel(
       model: "assets/mobilenet_v1_1.0_224.tflite",
       labels: "assets/mobilenet_v1_1.0_224.txt",
     );
   }
 
-  initCamera()
+  Future<void> initCamera() async
   {
     cameraController = CameraController(cameras[0], ResolutionPreset.medium);
-    cameraController.initialize().then((value) {
-      if(!mounted){
-        return;
-      }
-      setState(() {
-        cameraController.startImageStream((imageFromStream) => {
-          if(!isWorking){
-            isWorking = true,
-            imgCamera = imageFromStream,
-            runModelOnStreamFrames(),
-          }
-        });
-      });
+    await cameraController!.initialize();
+    if (!mounted) return;
+    setState(() {
+      isCameraInitialized = true;
     });
   }
 
-  runModelOnStreamFrames() async{
-    if(imgCamera!=null){
+  runModelOnStreamFrames(VehicleDetectionProvider provider) async {
+    print("image camera is null, ${ imgCamera == null}");
       var recognitions = await Tflite.runModelOnFrame(
-        bytesList: imgCamera.planes.map((plane) {
+        bytesList: imgCamera!.planes.map((plane) {
           return plane.bytes;
         }).toList(),
-
-        imageHeight: imgCamera.height,
-        imageWidth: imgCamera.width,
+        imageHeight: imgCamera!.height,
+        imageWidth: imgCamera!.width,
         imageMean: 127.5,
         imageStd: 127.5,
         rotation: 90,
-        numResults: 2,
-        threshold: 0.1,
+        numResults: 1,
+        threshold: 0.5,
         asynch: true,
       );
-
-      result = "";
-
-      recognitions!.forEach((response) {
-        result += "Object: " + response["label"] + "\nConfidence: " + (response["confidence"] as double).toStringAsFixed(2) + "\n\n";
-      });
-
-      setState(() {
-        result;
-      });
-
-      isWorking = false;
-    }
+    provider.updateRecognition(recognitions);
   }
 
   @override
   void initState() {
     super.initState();
-
     loadModel();
+    initCamera();
   }
 
   @override
-  void dispose() async{
+  void dispose() async {
     super.dispose();
-
     await Tflite.close();
     cameraController?.dispose();
   }
 
+
+
   @override
   Widget build(BuildContext context) {
+    VehicleDetectionProvider provider = Provider.of<VehicleDetectionProvider>(context, listen: true);
+    if(isCameraInitialized & !startedStream) {
+      print(" i am called");
+      cameraController!.startImageStream((image) => {
+        imgCamera = image,
+        startedStream = true,
+        runModelOnStreamFrames(provider),
+      });
+    }
     return MaterialApp(
-      theme: ThemeData(
-        primarySwatch: Colors.pink,
-      ),
       home: SafeArea(
         child: Scaffold(
           appBar: AppBar(
-            title: Text("Live Object Detection"),
-            backgroundColor: Color(0xffff6f69),
-            actions: [
-              IconButton(
-                icon: Icon(Icons.search),
-                onPressed: (){
-                  Navigator.push(context, MaterialPageRoute(builder: (context) => SubPage()));
-                },
-              )
-            ],
+            title: Text("XA Group Vehicle detection"),
+            backgroundColor: Colors.black,
           ),
-          body: Container(
-            decoration: BoxDecoration(
-                  // image: DecorationImage(
-                  //   image: AssetImage("assets/jarvis.jpg")
-                  // )
-                  color: Color(0xffD9D7F1),
-                  // gradient: LinearGradient(
-                  //   begin: Alignment.topRight,
-                  //   end: Alignment.bottomLeft,
-                  //   colors: [
-                  //     Color(0xff51E1ED),
-                  //     Color(0xff207398)
-                  //   ]
-                  // )
-                ),
-            child: Column(
-              children: [
-                Stack(
-                      children: [
-                        Center(
-                          child: Container(
-                            color: Color(0xffFFFDDE),
-                            height: 340,
-                            width: 600,
-                            // child: Image.asset("assets/camera.jpg"),
-                          ),
-                        ),
-                        Center(
-                          child: FlatButton(
+          body: Column(
+            children: [
+              Expanded(
+                flex: 1,
+                child: Container(
+                  height: MediaQuery.of(context).size.height,
+                  width: MediaQuery.of(context).size.width,
+                  child: !cameraController!.value.isInitialized
+                      ? Container(
+                          height: 270,
+                          width: 600,
+                          child: IconButton(
+                            icon: Icon(Icons.photo_camera_front),
+                            color: Colors.blueAccent,
                             onPressed: (){
                               initCamera();
                             },
-                            child: Container(
-                              margin: EdgeInsets.only(top: 35),
-                              // height: 270,
-                              // width: 360,
-                              height: 270,
-                              width: 600,
-                              child: imgCamera == null
-                                  ? Container(
-                                height: 270,
-                                width: 600,
-                                child: Icon(Icons.photo_camera_front, color: Colors.blueAccent, size: 60,),
-                              )
-                                  : AspectRatio(
-                                aspectRatio: cameraController.value.aspectRatio,
-                                child: CameraPreview(cameraController),
-                              ),
-                            ),
                           ),
                         )
-                      ],
-                    ),
-                Center(
-                      child: Container(
-                        margin: EdgeInsets.only(top: 55.0),
-                        child: SingleChildScrollView(
-                          child: Text(
-                            result,
-                            style: TextStyle(
-                              backgroundColor: Color(0xff0E4985),
-                              fontSize: 25.0,
-                              color: Color(0xff54E346),
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
+                      : AspectRatio(
+                          aspectRatio: cameraController!.value.aspectRatio,
+                          child: CameraPreview(cameraController!),
                         ),
-                      ),
-                    ),
-              ],
-            ),
+                  decoration: BoxDecoration(
+                      border: Border.all(
+                          color:provider.isVehicleFound
+                              ? Colors.green
+                              : Colors.red,
+                          width: 3),
+                      shape: BoxShape.rectangle),
+                ),
+              ),
+              Container(
+                height: 50,
+                margin: EdgeInsets.only(top: 16.0),
+                child: Text(provider.result,
+                    style: TextStyle(
+                      backgroundColor: Color(0xff0E4985),
+                      fontSize: 16.0,
+                      color: Colors.black,
+                    )),
+              ),
+            ],
           ),
         ),
       ),
