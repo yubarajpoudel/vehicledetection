@@ -10,6 +10,7 @@ class VehicleDetectionProvider extends ChangeNotifier {
   void updateRecognition(dynamic recognitions) {
     result = "";
     recognitions!.forEach((response) {
+      print("check ${ response}");
       isVehicleFound = true;
       resultLabel = response["label"];
       result += "Object: " +
@@ -18,11 +19,25 @@ class VehicleDetectionProvider extends ChangeNotifier {
           (response["confidence"] as double).toStringAsFixed(2) +
           "\n";
     });
-    if(resultLabel.compareTo(newLabel) != 0) {
+    print(result);
+    // if(resultLabel.compareTo(newLabel) != 0) {
       newLabel = resultLabel;
-      isVehicleFound = resultLabel == "laptop";
+      isVehicleFound = [
+        "passenger car",
+        "sports car",
+        "streetcar",
+        "freight car",
+        "Cab",
+        "Pickup",
+        "limousine",
+        "convertible",
+        "Beach wagon",
+        "police van",
+        "moving van",
+        "racer"
+      ].contains(resultLabel);
       notifyListeners();
-    }
+    // }
 
   }
 }

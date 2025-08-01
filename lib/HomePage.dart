@@ -6,6 +6,7 @@ import 'package:obj_detection_app/main.dart';
 import 'package:obj_detection_app/tfilteresponse_notifier.dart';
 import 'package:provider/provider.dart';
 import 'package:tflite/tflite.dart';
+import 'package:dio/dio.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({Key? key}) : super(key: key);
@@ -20,11 +21,12 @@ class _HomePageState extends State<HomePage> {
   CameraImage? imgCamera;
   bool isCameraInitialized = false;
   bool startedStream = false;
+  final dio = Dio();
 
   loadModel() async {
     await Tflite.loadModel(
       model: "assets/mobilenet_v1_1.0_224.tflite",
-      labels: "assets/mobilenet_v1_1.0_224.txt",
+     labels: "assets/mobilenet_v1_1.0_224.txt",
     );
   }
 
@@ -56,11 +58,19 @@ class _HomePageState extends State<HomePage> {
     provider.updateRecognition(recognitions);
   }
 
+
+
+  void getHttp() async {
+    final response = await dio.get('https://meowing-foremost-pencil.glitch.me/checkheader');
+    print(response);
+  }
+
   @override
   void initState() {
     super.initState();
     loadModel();
     initCamera();
+    getHttp();
   }
 
   @override

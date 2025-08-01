@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:obj_detection_app/MySplashPage.dart';
+import 'package:obj_detection_app/HomePage.dart';
 import 'package:camera/camera.dart';
+import 'package:obj_detection_app/tfilteresponse_notifier.dart';
+import 'package:provider/provider.dart';
 
 late List<CameraDescription> cameras;
 
@@ -16,7 +18,10 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Live Object Detection App',
-      home: MySplashPage(),
+      home:  ChangeNotifierProvider(
+          create: (_) => VehicleDetectionProvider(),
+          child: HomePage()
+      ),
     );
   }
 }
